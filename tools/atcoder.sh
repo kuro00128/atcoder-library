@@ -41,7 +41,7 @@ _atc_url() {
   (cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /c start "" "$1")
 }
 _atc_open() {
-  [ "$ATC_DO_OPEN" = 1 ] && _atc_url "$1"
+  [ "$ATC_DO_OPEN" != 1 ] || _atc_url "$1"
 }
 
 # run a program with a 1 GB stack, like the judge (the default 8 MB dies on deep recursion)
