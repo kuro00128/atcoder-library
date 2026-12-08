@@ -12,6 +12,14 @@
   "editor.acceptSuggestionOnEnter": "off",
   "editor.parameterHints.enabled": false,
 
+  "editor.tabCompletion": "onlySnippets",
+
+  "[cpp]": {
+    "editor.defaultFormatter": "ms-vscode.cpptools",
+    "editor.formatOnSave": false
+  },
+  "C_Cpp.clang_format_style": "file",
+
   "files.autoSave": "onFocusChange",
   "files.hotExit": "off"
 }

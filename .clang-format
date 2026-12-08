@@ -1,0 +1,23 @@
+# Close to the hand-written style of this repo (2 spaces, compact one-liners).
+BasedOnStyle: LLVM
+IndentWidth: 2
+ColumnLimit: 0
+SpaceBeforeParens: Never
+SpaceAfterTemplateKeyword: false
+BreakTemplateDeclarations: No
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortLambdasOnASingleLine: All
+AllowShortCaseLabelsOnASingleLine: true
+PointerAlignment: Left
+SortIncludes: Never
+ReflowComments: Never
+SpacesInLineCommentPrefix:
+  Minimum: 0
+  Maximum: -1
+Cpp11BracedListStyle: true
+KeepEmptyLines:
+  AtStartOfBlock: true
+MaxEmptyLinesToKeep: 2

@@ -186,6 +186,31 @@ todl() {
 }
 
 # ============================================================
+#  keep solved code
+# ============================================================
+
+# save main.cpp into ~/atcoder-solutions/<contest>/<task>.cpp and commit it
+# (pushes too if that repo has a remote): save
+save() {
+  [ -f main.cpp ] || { echo "no main.cpp here"; return 1; }
+  local repo=${ATC_SOLUTIONS:-$HOME/atcoder-solutions} name
+  if [ -f .task ]; then
+    local path=$(cat .task)
+    name="$(echo "$path" | cut -d/ -f3)/$(basename "$path").cpp"
+  else
+    name="$(basename "$(dirname "$PWD")")/$(basename "$PWD").cpp"
+  fi
+  [ -d "$repo/.git" ] || git init -q "$repo" || return 1
+  mkdir -p "$(dirname "$repo/$name")" && cp main.cpp "$repo/$name" || return 1
+  git -C "$repo" add "$name"
+  if git -C "$repo" diff --cached --quiet; then echo "no change: $name"; return 0; fi
+  git -C "$repo" commit -q -m "$name" && echo "saved: $repo/$name"
+  if [ -n "$(git -C "$repo" remote)" ]; then
+    git -C "$repo" push -q -u origin HEAD && echo "pushed"
+  fi
+}
+
+# ============================================================
 #  delete
 # ============================================================
 
@@ -249,7 +274,7 @@ move     go abc403 b / nx / pv
 run      cr / cr < in.txt / r / ri / crn
 test     t (samples) / tf (-O2, TLE 2s) / stress [count]
 reset    tpl [-x] / tpln
-file     todl [name]
+file     todl [name] / save (keep main.cpp in ~/atcoder-solutions)
 delete   del abc403 [b] / clean practice|contest|other|scratch
 options  -n no browser  -o open browser  -x no-ACL  -a ACL
 EOF
