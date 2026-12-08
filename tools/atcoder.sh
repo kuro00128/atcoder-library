@@ -166,6 +166,15 @@ _atc_move() {
 nx() { _atc_move 1; }
 pv() { _atc_move -1; }
 
+# jump to any problem of the same contest: p e  (from a to e in one line; p E works too)
+p() {
+  [ -z "$1" ] && { echo "usage: p e"; return 1; }
+  local cur=$(basename "$PWD") parent=$(dirname "$PWD") t=${1,,}
+  [ ${#cur} -ne 1 ] || [ "$(expr index "$ATC_LETTERS" "$cur")" -eq 0 ] && { echo "not in a problem folder"; return 1; }
+  [ -d "$parent/$t" ] || { echo "no problem there: $t (have: $(cd "$parent" && echo ?))"; return 1; }
+  cd "$parent/$t" && code main.cpp
+}
+
 # ============================================================
 #  build / run / test
 # ============================================================
@@ -296,6 +305,10 @@ _atc_sc_names() {
 complete -F _atc_names go
 complete -F _atc_names del
 complete -F _atc_sc_names sc
+_atc_p_names() {
+  COMPREPLY=($(compgen -W "$(cd .. && echo ?)" -- "${COMP_WORDS[1]}"))
+}
+complete -F _atc_p_names p
 complete -W "practice contest other scratch" clean
 
 # ============================================================
@@ -307,7 +320,7 @@ create   ac abc403 a [-n][-x]   1 problem (practice)
          con abc430 [-n][-x][-w] all problems (contest), -w waits for the start
          other name [-a]        other sites (no-ACL)
          sc [name] [-x]         scratch
-move     go abc403 b / nx / pv
+move     go abc403 b / nx / pv / p e (any problem of this contest)
 run      cr / cr < in.txt / r / ri / crn / rc, crc (input = clipboard)
 test     t (samples) / tf (-O2, TLE 2s) / stress [count] / addcase (from clipboard)
 result   st (my submissions page)
