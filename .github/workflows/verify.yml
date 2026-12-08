@@ -27,7 +27,8 @@ jobs:
 
       - name: install oj-verify and AC Library
         run: |
-          pip3 install -U setuptools online-judge-verify-helper
+          # oj-verify imports pkg_resources, which newer setuptools no longer ships
+          pip3 install -U "setuptools<80" online-judge-verify-helper
           git clone --depth 1 https://github.com/atcoder/ac-library.git "$RUNNER_TEMP/ac-library"
           echo "CPLUS_INCLUDE_PATH=$RUNNER_TEMP/ac-library" >> "$GITHUB_ENV"
 
