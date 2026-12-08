@@ -234,8 +234,10 @@ st() {
   _atc_url "https://atcoder.jp/contests/$c/submissions/me"
 }
 
-# feedback on main.cpp from Claude, added on top of my feedback page: fb [-n] [note]
-#   ~/.config/atc_fb_page holds the page (line 1: artifact slug, line 2: URL)
+# feedback on main.cpp from Claude: fb [-n] [note]
+#   solved   -> a short entry on top of my feedback page
+#   unsolved -> a full page for that problem, plus a one-line entry linking to it
+#   ~/.config/atc_fb_page holds the feedback page (line 1: artifact slug, line 2: URL)
 ATC_FB_PAGE=$HOME/.config/atc_fb_page
 _atc_claude() {
   command -v claude 2>/dev/null && return
@@ -249,16 +251,28 @@ fb() {
   [ -s "$ATC_FB_PAGE" ] || { echo "fb: $ATC_FB_PAGE not found"; return 1; }
   slug=$(sed -n 1p "$ATC_FB_PAGE"); url=$(sed -n 2p "$ATC_FB_PAGE")
   [ -f .task ] && task=https://atcoder.jp$(cat .task)
-  local prompt="解いた問題のコードに軽いフィードバックをしてください。
+  local prompt="AtCoder の問題に取り組んだコードにフィードバックをしてください。
 - コード: $PWD/main.cpp (テンプレート部分は対象外。main 以降と、自分で足した部分を見る)
 - 問題: ${task:-不明 (フォルダ名: $PWD)}  サンプル: $PWD/test/
 - 日付: $(date +%F)
 - 本人のメモ: ${*:-なし}
+- 記録ページ: アーティファクト $slug ($url)
 手順:
-1. コードを読み、解法が合っているか、直すなら何か、類題への備えを判断する。開催中のコンテストの問題なら何もせずその旨だけ答える。
-2. アーティファクト $slug を read_artifact で読み、<!-- ENTRIES --> コメントの直下に、既存の項目と同じ構造の <article> を1つ edit_version で追加する (新しい項目が上)。方針・直す点・類題をそれぞれ1〜2文。図や装飾は足さない。同じ問題の項目が既にあれば追加せずその項目を書き換える。
-3. 最後に、追加した内容と同じフィードバックを端末向けの短いプレーンテキストで答える。"
-  ( cd $ATC_DIR && "$bin" -p "$prompt" --allowedTools "Read,Glob,Grep,ToolSearch,mcp__claude-artifacts__guide,mcp__claude-artifacts__get_artifact,mcp__claude-artifacts__read_artifact,mcp__claude-artifacts__edit_version" ) || return
+1. コードを読み、解けているかを判断する。開催中のコンテストの問題なら何もせずその旨だけ答える。
+   解けている = 解法が正しく制約にも間に合う。解けていない = 誤り・未完成・間に合わない、または本人のメモが解けなかったと言っている。
+2. 記録ページを read_artifact で読む。項目は <!-- ENTRIES --> コメントの直下に、既存の項目と同じ構造の <article> を1つ edit_version で足す (新しい項目が上)。同じ問題の項目が既にあれば足さずにその項目を書き換える。
+3A. 解けている場合: 項目は簡略に。方針・直す点・類題をそれぞれ1文。直す点が無ければ「なし」。図や装飾は足さない。
+3B. 解けていない場合: その問題専用の解説ページを1つ作る。先に guide の pages と design を読み、publish_version で新しいアーティファクトとして公開する (題名は「ABC126 F 解説」の形)。記録ページの項目からリンクされた解説ページが既にあれば、新しく作らずそのページを読んで書き換える。
+   解説ページに書くこと: 今のコードがどこまで合っていてどこで詰まるか / 解法に至る考え方を順に (なぜその発想になるかを含めて) / 小さい例での確認 (図や表が役立つなら入れる) / 計算量 / 本人のテンプレートの書き方に合わせた解答コード / 類題で使える教訓。じっくり読める分量でよい。
+   記録ページの項目は、判定と、方針に1文、それに <dt>解説</dt><dd><a href=解説ページのURL>解説ページ</a></dd> だけにする。
+4. 最後に端末向けの短いプレーンテキストで答える。解けている場合は項目と同じ内容、解けていない場合は詰まった点を1〜2文 (解法の中身は書かない)。最終行は読むべきページの URL だけにする (解説ページを作ったならその URL、そうでなければ記録ページの URL)。"
+  local out=$(mktemp) rc
+  ( cd $ATC_DIR && "$bin" -p "$prompt" --allowedTools "Read,Glob,Grep,ToolSearch,mcp__claude-artifacts__guide,mcp__claude-artifacts__get_artifact,mcp__claude-artifacts__read_artifact,mcp__claude-artifacts__edit_version,mcp__claude-artifacts__publish_version" ) | tee "$out"
+  rc=${PIPESTATUS[0]}
+  local page=$(grep -o 'https://claude\.ai/artifact/[A-Za-z0-9]*' "$out" | tail -1)
+  rm -f "$out"
+  [ "$rc" = 0 ] || return "$rc"
+  url=${page:-$url}
   _atc_open "$url"
 }
 
@@ -372,7 +386,7 @@ move     go abc403 b / nx / pv / p e (any problem of this / the last contest)
 run      cr / cr < in.txt / r / ri / crn / rc, crc (input = clipboard)
 test     t (samples) / tf (-O2, TLE 2s) / stress [count] / addcase (from clipboard)
 result   st (my submissions page)
-feedback fb [-n] [note]        Claude reviews main.cpp and adds it to my feedback page
+feedback fb [-n] [note]        Claude reviews main.cpp: short entry if solved, full page if not
 reset    tpl [-x] / tpln
 file     todl [name] / save (keep main.cpp in ~/atcoder-solutions)
 delete   del abc403 [b] / clean practice|contest|other|scratch
