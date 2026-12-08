@@ -8,6 +8,9 @@
 # export ATC_NOACL=1    # use the no-ACL template by default (-a for ACL)
 export ASAN_OPTIONS=handle_abort=1
 
+# names that used to be aliases: an old terminal re-sourcing this file would hit a syntax error at the function of the same name
+unalias r ri 2>/dev/null
+
 ATC_DIR=~/atcoder
 ATC_LETTERS=abcdefghijklmnopqrstuvwxyz
 ATC_LAST=$HOME/.cache/atc_last   # the problem folder visited last (shared by all terminals)
