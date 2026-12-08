@@ -10,6 +10,7 @@ Personal competitive programming setup (C++, WSL). The GitHub remote
 - `tools/`: `atcoder.sh` (shell commands, sourced from `~/.bashrc`; run `atc` for the list),
   `test.sh` (sample tests), `stress.sh` + `cmp.py`, `samples.py`, `submit.sh`, `build_lib.py`.
 - `contest/`, `practice/`, `scratch/`: problem folders, git-ignored. Each has `main.cpp`, `test/`, `.task`.
+- `feedback/`: local feedback record written by `fb`, git-ignored. `index.html` is the log; `<task>.html` is a full page for an unsolved problem.
 
 ## Rules
 - Submissions are a single `main.cpp`; code in `lib/` reaches it by being pasted (template or snippet), never `#include`d.

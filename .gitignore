@@ -5,3 +5,4 @@ scratch/
 *.gch
 .verify-helper/cache/
 .verify-helper/timestamps.local.json
+feedback/

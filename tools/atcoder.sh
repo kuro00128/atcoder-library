@@ -235,45 +235,48 @@ st() {
 }
 
 # feedback on main.cpp from Claude: fb [-n] [note]
-#   solved   -> a short entry on top of my feedback page
-#   unsolved -> a full page for that problem, plus a one-line entry linking to it
-#   ~/.config/atc_fb_page holds the feedback page (line 1: artifact slug, line 2: URL)
-ATC_FB_PAGE=$HOME/.config/atc_fb_page
+#   solved   -> a short entry on top of feedback/index.html
+#   unsolved -> a full page feedback/<task>.html, plus a one-line entry linking to it
+#   feedback/ is local only (git-ignored)
+ATC_FB_DIR=$ATC_DIR/feedback
 _atc_claude() {
   command -v claude 2>/dev/null && return
   ls -d ~/.vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null | sort -V | tail -1
 }
 fb() {
   _atc_opts "$@"; set -- "${ATC_ARGS[@]}"
-  local bin=$(_atc_claude) slug url task=
+  local bin=$(_atc_claude) log=$ATC_FB_DIR/index.html task= id
   [ -x "$bin" ] || { echo "fb: claude CLI not found"; return 1; }
   [ -f main.cpp ] || { echo "fb: no main.cpp here"; return 1; }
-  [ -s "$ATC_FB_PAGE" ] || { echo "fb: $ATC_FB_PAGE not found"; return 1; }
-  slug=$(sed -n 1p "$ATC_FB_PAGE"); url=$(sed -n 2p "$ATC_FB_PAGE")
+  [ -s "$log" ] || { echo "fb: $log not found"; return 1; }
   [ -f .task ] && task=https://atcoder.jp$(cat .task)
+  if [ -f .task ]; then id=$(basename "$(cat .task)"); else id=$(basename "$(dirname "$PWD")")_$(basename "$PWD"); fi
+  local page=$ATC_FB_DIR/$id.html
   local prompt="AtCoder の問題に取り組んだコードにフィードバックをしてください。
 - コード: $PWD/main.cpp (テンプレート部分は対象外。main 以降と、自分で足した部分を見る)
 - 問題: ${task:-不明 (フォルダ名: $PWD)}  サンプル: $PWD/test/
 - 日付: $(date +%F)
 - 本人のメモ: ${*:-なし}
-- 記録ページ: アーティファクト $slug ($url)
+- 記録ページ: $log (ローカルの HTML ファイル)
+- 解説ページを作る場合のパス: $page
+書き込めるのは $ATC_FB_DIR/ の中だけ。他のファイルは変更せず、作業用の一時ファイルも作らない。コンパイルや実行はできないので、読んで判断する。
 手順:
 1. コードを読み、解けているかを判断する。開催中のコンテストの問題なら何もせずその旨だけ答える。
    解けている = 解法が正しく制約にも間に合う。解けていない = 誤り・未完成・間に合わない、または本人のメモが解けなかったと言っている。
-2. 記録ページを read_artifact で読む。項目は <!-- ENTRIES --> コメントの直下に、既存の項目と同じ構造の <article> を1つ edit_version で足す (新しい項目が上)。同じ問題の項目が既にあれば足さずにその項目を書き換える。
+2. 記録ページを Read で読む。項目は <!-- ENTRIES --> コメントの直下に、既存の項目と同じ構造の <article> を1つ Edit で足す (新しい項目が上)。同じ問題の項目が既にあれば足さずにその項目を書き換える。ページの他の部分は変えない。
 3A. 解けている場合: 項目は簡略に。方針・直す点・類題をそれぞれ1文。直す点が無ければ「なし」。図や装飾は足さない。
-3B. 解けていない場合: その問題専用の解説ページを1つ作る。先に guide の pages と design を読み、publish_version で新しいアーティファクトとして公開する (題名は「ABC126 F 解説」の形)。記録ページの項目からリンクされた解説ページが既にあれば、新しく作らずそのページを読んで書き換える。
+3B. 解けていない場合: その問題専用の解説ページを上のパスに Write で作る (既にあれば読んで書き換える)。1ファイルで完結する HTML (CSS は <style> に書く、外部スクリプトなし、明暗両対応、スマホ幅でも崩れない) とし、配色と書体は記録ページに合わせる。<title> と <h1> は「ABC126 F 解説」の形。
    解説ページに書くこと: 今のコードがどこまで合っていてどこで詰まるか / 解法に至る考え方を順に (なぜその発想になるかを含めて) / 小さい例での確認 (図や表が役立つなら入れる) / 計算量 / 本人のテンプレートの書き方に合わせた解答コード / 類題で使える教訓。じっくり読める分量でよい。
-   記録ページの項目は、判定と、方針に1文、それに <dt>解説</dt><dd><a href=解説ページのURL>解説ページ</a></dd> だけにする。
-4. 最後に端末向けの短いプレーンテキストで答える。解けている場合は項目と同じ内容、解けていない場合は詰まった点を1〜2文 (解法の中身は書かない)。最終行は読むべきページの URL だけにする (解説ページを作ったならその URL、そうでなければ記録ページの URL)。"
-  local out=$(mktemp) rc
-  ( cd $ATC_DIR && "$bin" -p "$prompt" --allowedTools "Read,Glob,Grep,ToolSearch,mcp__claude-artifacts__guide,mcp__claude-artifacts__get_artifact,mcp__claude-artifacts__read_artifact,mcp__claude-artifacts__edit_version,mcp__claude-artifacts__publish_version" ) | tee "$out"
-  rc=${PIPESTATUS[0]}
-  local page=$(grep -o 'https://claude\.ai/artifact/[A-Za-z0-9]*' "$out" | tail -1)
-  rm -f "$out"
+   記録ページの項目は、判定と、方針に1文、それに <dt>解説</dt><dd><a href=\"$id.html\">解説ページ</a></dd> だけにする。
+4. 最後に端末向けの短いプレーンテキストで答える。解けている場合は項目と同じ内容、解けていない場合は詰まった点を1〜2文 (解法の中身は書かない)。"
+  local before=$(stat -c %Y "$log") pbefore=$(stat -c %Y "$page" 2>/dev/null) rc
+  ( cd $ATC_DIR && "$bin" -p "$prompt" --allowedTools "Read,Glob,Grep,Edit(/$ATC_FB_DIR/**)" )
+  rc=$?
   [ "$rc" = 0 ] || return "$rc"
-  url=${page:-$url}
-  _atc_open "$url"
+  [ "$(stat -c %Y "$log")" != "$before" ] || { echo "fb: nothing was written to $log"; return 1; }
+  [ "$(stat -c %Y "$page" 2>/dev/null)" = "$pbefore" ] && page=$log
+  echo "$page"
+  _atc_open "$(wslpath -w "$page")"
 }
 
 # random test (main.cpp vs naive.cpp): stress [count]
@@ -386,7 +389,7 @@ move     go abc403 b / nx / pv / p e (any problem of this / the last contest)
 run      cr / cr < in.txt / r / ri / crn / rc, crc (input = clipboard)
 test     t (samples) / tf (-O2, TLE 2s) / stress [count] / addcase (from clipboard)
 result   st (my submissions page)
-feedback fb [-n] [note]        Claude reviews main.cpp: short entry if solved, full page if not
+feedback fb [-n] [note]        Claude reviews main.cpp into feedback/: short entry if solved, full page if not
 reset    tpl [-x] / tpln
 file     todl [name] / save (keep main.cpp in ~/atcoder-solutions)
 delete   del abc403 [b] / clean practice|contest|other|scratch
