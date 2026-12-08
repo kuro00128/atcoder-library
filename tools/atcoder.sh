@@ -161,6 +161,10 @@ cr()  { g++ $ATC_CXXFLAGS main.cpp -o a.out && ./a.out "$@"; }
 crn() { g++ $ATC_CXXFLAGS naive.cpp -o naive.out && ./naive.out "$@"; }
 # compile with -O2 (like the judge) & run with time: crf / crf < in.txt
 crf() { g++ -std=c++20 -O2 -I $HOME/ac-library main.cpp -o fast.out && time ./fast.out "$@"; }
+# build & run the samples in ./test (auto float tolerance, trailing spaces ignored): t
+t()  { g++ $ATC_CXXFLAGS main.cpp -o a.out && $ATC_DIR/tools/test.sh ./a.out "$@"; }
+# same with -O2 and a 2 sec time limit: tf
+tf() { g++ -std=c++20 -O2 -I $HOME/ac-library main.cpp -o fast.out && $ATC_DIR/tools/test.sh ./fast.out --tle 2 "$@"; }
 alias r='./a.out'
 alias ri='./a.out < in.txt'
 
@@ -243,7 +247,7 @@ create   ac abc403 a [-n][-x]   1 problem (practice)
          sc [name] [-x]         scratch
 move     go abc403 b / nx / pv
 run      cr / cr < in.txt / r / ri / crn
-test     stress [count]
+test     t (samples) / tf (-O2, TLE 2s) / stress [count]
 reset    tpl [-x] / tpln
 file     todl [name]
 delete   del abc403 [b] / clean practice|contest|other|scratch

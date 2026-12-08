@@ -23,7 +23,8 @@ for ((i = 1; i <= n; i++)); do
   timeout 5 ./main_s.out < stress.in > main.txt 2>/dev/null
   r=$?
   timeout 5 ./naive_s.out < stress.in > naive.txt 2>/dev/null
-  if [ $r -ne 0 ] || ! diff -bq main.txt naive.txt > /dev/null; then
+  # fast path: diff. Only when it differs, retry with float tolerance (tools/cmp.py)
+  if [ $r -ne 0 ] || { ! diff -bq main.txt naive.txt > /dev/null && ! python3 ~/atcoder/tools/cmp.py main.txt naive.txt; }; then
     k=1; while [ -f test/stress-$k.in ]; do k=$((k + 1)); done
     cp stress.in test/stress-$k.in
     cp naive.txt test/stress-$k.out
