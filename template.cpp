@@ -19,6 +19,8 @@ using namespace atcoder;
 typedef long long ll;
 typedef unsigned long long ull;
 typedef long double lb;
+template<class T> using maxpq = priority_queue<T>;
+template<class T> using minpq = priority_queue<T, vector<T>, greater<T>>;
 #define rep(i, n) for (ll i = 0; i < (ll)(n); i++)
 static const double pi = 3.141592653589793;
 const ll INF = 1LL << 60;
