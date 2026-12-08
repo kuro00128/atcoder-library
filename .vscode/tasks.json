@@ -27,7 +27,7 @@
     {
       "label": "test-float",
       "type": "shell",
-      "command": "if [ -d test ]; then ASAN_OPTIONS=handle_abort=1 ${env:HOME}/.local/bin/oj t -c ./a.out -d test -S -e 1e-9; else echo 'Build OK (no tests)'; fi",
+      "command": "if [ -d test ]; then ASAN_OPTIONS=handle_abort=1 ${env:HOME}/atcoder/tools/test.sh ./a.out -e 1e-9; else echo 'Build OK (no tests)'; fi",
       "options": { "cwd": "${fileDirname}" },
       "dependsOn": "build",
       "group": "build",
@@ -36,7 +36,7 @@
     {
       "label": "run",
       "type": "shell",
-      "command": "ASAN_OPTIONS=handle_abort=1 ./a.out < in.txt",
+      "command": "ulimit -s 1048576; ASAN_OPTIONS=handle_abort=1 ./a.out < in.txt",
       "options": { "cwd": "${fileDirname}" },
       "dependsOn": "build",
       "problemMatcher": []
@@ -55,7 +55,7 @@
     {
       "label": "test-fast",
       "type": "shell",
-      "command": "if [ -d test ]; then ${env:HOME}/atcoder/tools/test.sh ./fast.out --tle 2; elif [ -f in.txt ]; then { time timeout 10 ./fast.out < in.txt > out.txt; } 2>&1 | grep real; echo '--- output (first 5 lines) ---'; head -5 out.txt; else echo 'no test/ or in.txt'; fi",
+      "command": "if [ -d test ]; then ${env:HOME}/atcoder/tools/test.sh ./fast.out --tle 2; elif [ -f in.txt ]; then { ulimit -s 1048576; time timeout 10 ./fast.out < in.txt > out.txt; } 2>&1 | grep real; echo '--- output (first 5 lines) ---'; head -5 out.txt; else echo 'no test/ or in.txt'; fi",
       "options": { "cwd": "${fileDirname}" },
       "dependsOn": "build-fast",
       "problemMatcher": []

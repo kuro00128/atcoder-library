@@ -16,14 +16,16 @@ ATC_CXXFLAGS="-include $HOME/pch/all.h -Winvalid-pch -std=c++20 -O0 -g -fno-omit
 #  internal helpers
 # ============================================================
 
-# options: -n no browser / -o open browser / -x no-ACL template / -a ACL template
+# options: -n no browser / -o open browser / -x no-ACL template / -a ACL template / -w wait for the start (con)
 _atc_opts() {
   ATC_DO_OPEN=${ATC_OPEN:-1}
   ATC_TPL=$ATC_DIR/template.cpp
   [ "${ATC_NOACL:-0}" = 1 ] && ATC_TPL=$ATC_DIR/template_noacl.cpp
+  ATC_WAIT=0
   ATC_ARGS=()
   for a in "$@"; do
     case "$a" in
+      -w) ATC_WAIT=1 ;;
       -n) ATC_DO_OPEN=0 ;;
       -o) ATC_DO_OPEN=1 ;;
       -x) ATC_TPL=$ATC_DIR/template_noacl.cpp ;;
@@ -39,6 +41,14 @@ _atc_url() {
 }
 _atc_open() {
   [ "$ATC_DO_OPEN" = 1 ] && _atc_url "$1"
+}
+
+# run a program with a 1 GB stack, like the judge (the default 8 MB dies on deep recursion)
+_atc_run() { ( ulimit -s 1048576 2>/dev/null; "$@" ); }
+
+# print the Windows clipboard
+_atc_clip() {
+  /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command Get-Clipboard < /dev/null | tr -d '\r'
 }
 
 # AtCoder login cookie (saved in ~/.atcoder_session)
@@ -79,13 +89,18 @@ ac() {
   code main.cpp
 }
 
-# contest: con abc430 [-n] [-x]
+# contest: con abc430 [-n] [-x] [-w]
 con() {
   _atc_opts "$@"; set -- "${ATC_ARGS[@]}"
-  [ -z "$1" ] && { echo "usage: con abc430 [-n] [-x]"; return 1; }
+  [ -z "$1" ] && { echo "usage: con abc430 [-n] [-x] [-w]"; return 1; }
   local c=$1 base=$ATC_DIR/contest/$1 i=0
   local paths=$(_atc_tasks "$c")
-  [ -z "$paths" ] && { echo "contest not found or not started: $c"; return 1; }
+  # -w: run this before the start; it retries every 3 sec until the tasks appear (Ctrl+C to stop)
+  if [ -z "$paths" ] && [ "$ATC_WAIT" = 1 ]; then
+    echo "waiting for $c to start..."
+    while [ -z "$paths" ]; do sleep 3; paths=$(_atc_tasks "$c"); done
+  fi
+  [ -z "$paths" ] && { echo "contest not found or not started: $c (con $c -w waits for the start)"; return 1; }
   for path in $paths; do
     local t=${ATC_LETTERS:$i:1}
     i=$((i + 1))
@@ -156,17 +171,39 @@ pv() { _atc_move -1; }
 # ============================================================
 
 # compile & run main.cpp:  cr / cr < in.txt
-cr()  { g++ $ATC_CXXFLAGS main.cpp -o a.out && ./a.out "$@"; }
+cr()  { g++ $ATC_CXXFLAGS main.cpp -o a.out && _atc_run ./a.out "$@"; }
 # compile & run naive.cpp: crn / crn < test/stress-1.in
-crn() { g++ $ATC_CXXFLAGS naive.cpp -o naive.out && ./naive.out "$@"; }
+crn() { g++ $ATC_CXXFLAGS naive.cpp -o naive.out && _atc_run ./naive.out "$@"; }
 # compile with -O2 (like the judge) & run with time: crf / crf < in.txt
-crf() { g++ -std=c++20 -O2 -I $HOME/ac-library main.cpp -o fast.out && time ./fast.out "$@"; }
+crf() { g++ -std=c++20 -O2 -I $HOME/ac-library main.cpp -o fast.out && time _atc_run ./fast.out "$@"; }
 # build & run the samples in ./test (auto float tolerance, trailing spaces ignored): t
 t()  { g++ $ATC_CXXFLAGS main.cpp -o a.out && $ATC_DIR/tools/test.sh ./a.out "$@"; }
 # same with -O2 and a 2 sec time limit: tf
 tf() { g++ -std=c++20 -O2 -I $HOME/ac-library main.cpp -o fast.out && $ATC_DIR/tools/test.sh ./fast.out --tle 2 "$@"; }
-alias r='./a.out'
-alias ri='./a.out < in.txt'
+r()  { _atc_run ./a.out "$@"; }
+ri() { _atc_run ./a.out < in.txt; }
+# input = Windows clipboard (copy a sample in the browser, then): rc = run / crc = compile & run
+rc()  { _atc_clip | _atc_run ./a.out "$@"; }
+crc() { g++ $ATC_CXXFLAGS main.cpp -o a.out && rc "$@"; }
+
+# add your own test case from the clipboard: addcase
+addcase() {
+  mkdir -p test
+  local k=1; while [ -e test/my-$k.in ]; do k=$((k + 1)); done
+  read -p "copy the INPUT, then press Enter "
+  _atc_clip > test/my-$k.in
+  [ -s test/my-$k.in ] || { rm -f test/my-$k.in; echo "clipboard is empty"; return 1; }
+  read -p "copy the expected OUTPUT, then press Enter (s + Enter: no expected output) " a
+  [ "$a" = s ] || _atc_clip > test/my-$k.out
+  echo "added: test/my-$k ($(wc -l < test/my-$k.in) input lines)"
+}
+
+# open my submissions of this contest in the browser: st
+st() {
+  local c
+  if [ -f .task ]; then c=$(cut -d/ -f3 .task); else c=$(basename "$(dirname "$PWD")"); fi
+  _atc_url "https://atcoder.jp/contests/$c/submissions/me"
+}
 
 # random test (main.cpp vs naive.cpp): stress [count]
 alias stress="$ATC_DIR/tools/stress.sh"
@@ -267,12 +304,13 @@ complete -W "practice contest other scratch" clean
 atc() {
   cat << 'EOF'
 create   ac abc403 a [-n][-x]   1 problem (practice)
-         con abc430 [-n][-x]    all problems (contest)
+         con abc430 [-n][-x][-w] all problems (contest), -w waits for the start
          other name [-a]        other sites (no-ACL)
          sc [name] [-x]         scratch
 move     go abc403 b / nx / pv
-run      cr / cr < in.txt / r / ri / crn
-test     t (samples) / tf (-O2, TLE 2s) / stress [count]
+run      cr / cr < in.txt / r / ri / crn / rc, crc (input = clipboard)
+test     t (samples) / tf (-O2, TLE 2s) / stress [count] / addcase (from clipboard)
+result   st (my submissions page)
 reset    tpl [-x] / tpln
 file     todl [name] / save (keep main.cpp in ~/atcoder-solutions)
 delete   del abc403 [b] / clean practice|contest|other|scratch
