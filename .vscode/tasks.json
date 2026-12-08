@@ -13,7 +13,7 @@
         "-I", "${env:HOME}/ac-library", "-I", "${env:HOME}/atcoder/lib",
         "${fileDirname}/main.cpp", "-o", "${fileDirname}/a.out"
       ],
-      "problemMatcher": ["$gcc"]
+      "problemMatcher": []
     },
     {
       "label": "test",
@@ -50,7 +50,7 @@
         "-I", "${env:HOME}/ac-library",
         "${fileDirname}/main.cpp", "-o", "${fileDirname}/fast.out"
       ],
-      "problemMatcher": ["$gcc"]
+      "problemMatcher": []
     },
     {
       "label": "test-fast",
