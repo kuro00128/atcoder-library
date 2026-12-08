@@ -27,7 +27,7 @@
     {
       "label": "test-float",
       "type": "shell",
-      "command": "if [ -d test ]; then ASAN_OPTIONS=handle_abort=1 ${env:HOME}/.local/bin/oj t -c ./a.out -d test -e 1e-9; else echo 'Build OK (no tests)'; fi",
+      "command": "if [ -d test ]; then ASAN_OPTIONS=handle_abort=1 ${env:HOME}/.local/bin/oj t -c ./a.out -d test -S -e 1e-9; else echo 'Build OK (no tests)'; fi",
       "options": { "cwd": "${fileDirname}" },
       "dependsOn": "build",
       "group": "build",
