@@ -10,6 +10,7 @@ export ASAN_OPTIONS=handle_abort=1
 
 ATC_DIR=~/atcoder
 ATC_LETTERS=abcdefghijklmnopqrstuvwxyz
+ATC_LAST=$HOME/.cache/atc_last   # the problem folder visited last (shared by all terminals)
 ATC_CXXFLAGS="-include $HOME/pch/all.h -Winvalid-pch -std=c++20 -O0 -g -fno-omit-frame-pointer -Wall -Wextra -Wno-sign-compare -Wno-unknown-pragmas -DLOCAL -D_GLIBCXX_DEBUG -fsanitize=address,undefined -I $HOME/ac-library -I $ATC_DIR/lib"
 
 # ============================================================
@@ -86,7 +87,7 @@ ac() {
   [ -f main.cpp ] || cp "$ATC_TPL" main.cpp
   [ -d test ] || _atc_samples "$url"
   _atc_open "$url"
-  code main.cpp
+  _atc_enter "$dir"
 }
 
 # contest: con abc430 [-n] [-x] [-w]
@@ -109,9 +110,8 @@ con() {
     [ -f "$base/$t/main.cpp" ] || cp "$ATC_TPL" "$base/$t/main.cpp"
     ( cd "$base/$t" && { [ -d test ] || _atc_samples "https://atcoder.jp$path"; } )
   done
-  cd "$base/a"
   _atc_open "https://atcoder.jp/contests/$c/tasks"
-  code main.cpp
+  _atc_enter "$base/a"
 }
 
 # other sites (no-ACL template by default): other cf2050a [-a]
@@ -137,6 +137,22 @@ sc() {
 #  move between problems
 # ============================================================
 
+# cd into a problem folder, remember it for p, open main.cpp
+_atc_enter() {
+  cd "$1" || return 1
+  mkdir -p "$(dirname "$ATC_LAST")" && echo "$PWD" > "$ATC_LAST"
+  code main.cpp
+}
+
+# contest folder p works on: the one you are in, else the one of the problem visited last
+_atc_contest_dir() {
+  local cur=$(basename "$PWD")
+  if [ ${#cur} -eq 1 ] && [ "$(expr index "$ATC_LETTERS" "$cur")" -ne 0 ]; then dirname "$PWD"
+  elif [ -f a/main.cpp ]; then echo "$PWD"
+  elif [ -s "$ATC_LAST" ]; then dirname "$(cat "$ATC_LAST")"
+  fi
+}
+
 # go abc403 b / go abc403 / go scratch
 go() {
   local target=""
@@ -149,7 +165,7 @@ go() {
     done
   fi
   [ -z "$target" ] && { echo "not found: $1 ${2:-a}"; return 1; }
-  cd "$target" && code main.cpp
+  _atc_enter "$target"
 }
 
 # next / previous problem in the same contest
@@ -161,18 +177,19 @@ _atc_move() {
   [ "$j" -lt 0 ] && { echo "no problem there"; return 1; }
   local t=${ATC_LETTERS:$j:1}
   [ -d "$parent/$t" ] || { echo "no problem there"; return 1; }
-  cd "$parent/$t" && code main.cpp
+  _atc_enter "$parent/$t"
 }
 nx() { _atc_move 1; }
 pv() { _atc_move -1; }
 
 # jump to any problem of the same contest: p e  (from a to e in one line; p E works too)
+# from outside a contest (e.g. a new terminal at ~/atcoder) it uses the contest visited last
 p() {
   [ -z "$1" ] && { echo "usage: p e"; return 1; }
-  local cur=$(basename "$PWD") parent=$(dirname "$PWD") t=${1,,}
-  [ ${#cur} -ne 1 ] || [ "$(expr index "$ATC_LETTERS" "$cur")" -eq 0 ] && { echo "not in a problem folder"; return 1; }
-  [ -d "$parent/$t" ] || { echo "no problem there: $t (have: $(cd "$parent" && echo ?))"; return 1; }
-  cd "$parent/$t" && code main.cpp
+  local t=${1,,} c=$(_atc_contest_dir)
+  [ -d "$c" ] || { echo "no current contest: go abc403 a first"; return 1; }
+  [ -d "$c/$t" ] || { echo "no problem there: $(basename "$c") $t (have: $(cd "$c" && echo ?))"; return 1; }
+  _atc_enter "$c/$t"
 }
 
 # ============================================================
@@ -306,7 +323,7 @@ complete -F _atc_names go
 complete -F _atc_names del
 complete -F _atc_sc_names sc
 _atc_p_names() {
-  COMPREPLY=($(compgen -W "$(cd .. && echo ?)" -- "${COMP_WORDS[1]}"))
+  COMPREPLY=($(compgen -W "$(c=$(_atc_contest_dir); [ -d "$c" ] && cd "$c" && echo ?)" -- "${COMP_WORDS[1]}"))
 }
 complete -F _atc_p_names p
 complete -W "practice contest other scratch" clean
@@ -320,7 +337,7 @@ create   ac abc403 a [-n][-x]   1 problem (practice)
          con abc430 [-n][-x][-w] all problems (contest), -w waits for the start
          other name [-a]        other sites (no-ACL)
          sc [name] [-x]         scratch
-move     go abc403 b / nx / pv / p e (any problem of this contest)
+move     go abc403 b / nx / pv / p e (any problem of this / the last contest)
 run      cr / cr < in.txt / r / ri / crn / rc, crc (input = clipboard)
 test     t (samples) / tf (-O2, TLE 2s) / stress [count] / addcase (from clipboard)
 result   st (my submissions page)
