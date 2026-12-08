@@ -33,6 +33,5 @@ jobs:
           echo "CPLUS_INCLUDE_PATH=$RUNNER_TEMP/ac-library" >> "$GITHUB_ENV"
 
       - name: run verify/*.test.cpp
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # no GITHUB_TOKEN on purpose: with it oj-verify tries to push a timestamp commit
         run: oj-verify run --jobs 2
