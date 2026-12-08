@@ -231,6 +231,34 @@ st() {
   _atc_url "https://atcoder.jp/contests/$c/submissions/me"
 }
 
+# feedback on main.cpp from Claude, added on top of my feedback page: fb [-n] [note]
+#   ~/.config/atc_fb_page holds the page (line 1: artifact slug, line 2: URL)
+ATC_FB_PAGE=$HOME/.config/atc_fb_page
+_atc_claude() {
+  command -v claude 2>/dev/null && return
+  ls -d ~/.vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null | sort -V | tail -1
+}
+fb() {
+  _atc_opts "$@"; set -- "${ATC_ARGS[@]}"
+  local bin=$(_atc_claude) slug url task=
+  [ -x "$bin" ] || { echo "fb: claude CLI not found"; return 1; }
+  [ -f main.cpp ] || { echo "fb: no main.cpp here"; return 1; }
+  [ -s "$ATC_FB_PAGE" ] || { echo "fb: $ATC_FB_PAGE not found"; return 1; }
+  slug=$(sed -n 1p "$ATC_FB_PAGE"); url=$(sed -n 2p "$ATC_FB_PAGE")
+  [ -f .task ] && task=https://atcoder.jp$(cat .task)
+  local prompt="解いた問題のコードに軽いフィードバックをしてください。
+- コード: $PWD/main.cpp (テンプレート部分は対象外。main 以降と、自分で足した部分を見る)
+- 問題: ${task:-不明 (フォルダ名: $PWD)}  サンプル: $PWD/test/
+- 日付: $(date +%F)
+- 本人のメモ: ${*:-なし}
+手順:
+1. コードを読み、解法が合っているか、直すなら何か、類題への備えを判断する。開催中のコンテストの問題なら何もせずその旨だけ答える。
+2. アーティファクト $slug を read_artifact で読み、<!-- ENTRIES --> コメントの直下に、既存の項目と同じ構造の <article> を1つ edit_version で追加する (新しい項目が上)。方針・直す点・類題をそれぞれ1〜2文。図や装飾は足さない。同じ問題の項目が既にあれば追加せずその項目を書き換える。
+3. 最後に、追加した内容と同じフィードバックを端末向けの短いプレーンテキストで答える。"
+  ( cd $ATC_DIR && "$bin" -p "$prompt" --allowedTools "Read,Glob,Grep,ToolSearch,mcp__claude-artifacts__guide,mcp__claude-artifacts__get_artifact,mcp__claude-artifacts__read_artifact,mcp__claude-artifacts__edit_version" ) || return
+  _atc_open "$url"
+}
+
 # random test (main.cpp vs naive.cpp): stress [count]
 alias stress="$ATC_DIR/tools/stress.sh"
 
@@ -341,6 +369,7 @@ move     go abc403 b / nx / pv / p e (any problem of this / the last contest)
 run      cr / cr < in.txt / r / ri / crn / rc, crc (input = clipboard)
 test     t (samples) / tf (-O2, TLE 2s) / stress [count] / addcase (from clipboard)
 result   st (my submissions page)
+feedback fb [-n] [note]        Claude reviews main.cpp and adds it to my feedback page
 reset    tpl [-x] / tpln
 file     todl [name] / save (keep main.cpp in ~/atcoder-solutions)
 delete   del abc403 [b] / clean practice|contest|other|scratch
