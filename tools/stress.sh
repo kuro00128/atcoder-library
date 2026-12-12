@@ -11,7 +11,7 @@ if [ ! -f naive.cpp ] || [ ! -f gen.cpp ]; then
   exit 0
 fi
 
-CXX="g++ -std=c++20 -O2 -I $HOME/ac-library"
+CXX="g++ -std=c++20 -O2 -I $HOME/ac-library -I $HOME/atcoder/lib"
 echo "Compiling..."
 $CXX main.cpp -o main_s.out || exit 1
 $CXX naive.cpp -o naive_s.out || exit 1

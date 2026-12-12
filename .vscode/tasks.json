@@ -6,29 +6,54 @@
       "type": "shell",
       "command": "g++",
       "args": [
-        "-include", "${env:HOME}/pch/all.h", "-Winvalid-pch",
-        "-std=c++20", "-O0", "-g", "-fno-omit-frame-pointer",
-        "-Wall", "-Wextra", "-Wno-sign-compare", "-Wno-unknown-pragmas",
-        "-DLOCAL", "-D_GLIBCXX_DEBUG", "-fsanitize=address,undefined",
-        "-I", "${env:HOME}/ac-library", "-I", "${env:HOME}/atcoder/lib",
-        "${fileDirname}/main.cpp", "-o", "${fileDirname}/a.out"
+        "-include",
+        "${env:HOME}/pch/all.h",
+        "-Winvalid-pch",
+        "-std=c++20",
+        "-O0",
+        "-g",
+        "-fno-omit-frame-pointer",
+        "-Wall",
+        "-Wextra",
+        "-Wshadow",
+        "-Wno-sign-compare",
+        "-Wno-unknown-pragmas",
+        "-DLOCAL",
+        "-D_GLIBCXX_DEBUG",
+        "-fsanitize=address,undefined",
+        "-I",
+        "${env:HOME}/ac-library",
+        "-I",
+        "${env:HOME}/atcoder/lib",
+        "${fileDirname}/main.cpp",
+        "-o",
+        "${fileDirname}/a.out"
       ],
-      "problemMatcher": []
+      "problemMatcher": [
+        "$gcc"
+      ]
     },
     {
       "label": "test",
       "type": "shell",
       "command": "if [ -d test ]; then ASAN_OPTIONS=handle_abort=1 ${env:HOME}/atcoder/tools/test.sh ./a.out; else echo 'Build OK (no tests)'; fi",
-      "options": { "cwd": "${fileDirname}" },
+      "options": {
+        "cwd": "${fileDirname}"
+      },
       "dependsOn": "build",
-      "group": { "kind": "build", "isDefault": true },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "problemMatcher": []
     },
     {
       "label": "test-float",
       "type": "shell",
       "command": "if [ -d test ]; then ASAN_OPTIONS=handle_abort=1 ${env:HOME}/atcoder/tools/test.sh ./a.out -e 1e-9; else echo 'Build OK (no tests)'; fi",
-      "options": { "cwd": "${fileDirname}" },
+      "options": {
+        "cwd": "${fileDirname}"
+      },
       "dependsOn": "build",
       "group": "build",
       "problemMatcher": []
@@ -37,7 +62,9 @@
       "label": "run",
       "type": "shell",
       "command": "ulimit -s 1048576; ASAN_OPTIONS=handle_abort=1 ./a.out < in.txt",
-      "options": { "cwd": "${fileDirname}" },
+      "options": {
+        "cwd": "${fileDirname}"
+      },
       "dependsOn": "build",
       "problemMatcher": []
     },
@@ -46,17 +73,32 @@
       "type": "shell",
       "command": "g++",
       "args": [
-        "-std=c++20", "-O2",
-        "-I", "${env:HOME}/ac-library",
-        "${fileDirname}/main.cpp", "-o", "${fileDirname}/fast.out"
+        "-std=c++20",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wshadow",
+        "-Wno-sign-compare",
+        "-Wno-unknown-pragmas",
+        "-I",
+        "${env:HOME}/ac-library",
+        "-I",
+        "${env:HOME}/atcoder/lib",
+        "${fileDirname}/main.cpp",
+        "-o",
+        "${fileDirname}/fast.out"
       ],
-      "problemMatcher": []
+      "problemMatcher": [
+        "$gcc"
+      ]
     },
     {
       "label": "test-fast",
       "type": "shell",
       "command": "if [ -d test ]; then ${env:HOME}/atcoder/tools/test.sh ./fast.out --tle 2; elif [ -f in.txt ]; then { ulimit -s 1048576; time timeout 10 ./fast.out < in.txt > out.txt; } 2>&1 | grep real; echo '--- output (first 5 lines) ---'; head -5 out.txt; else echo 'no test/ or in.txt'; fi",
-      "options": { "cwd": "${fileDirname}" },
+      "options": {
+        "cwd": "${fileDirname}"
+      },
       "dependsOn": "build-fast",
       "problemMatcher": []
     },

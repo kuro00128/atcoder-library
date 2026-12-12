@@ -14,7 +14,7 @@ unalias r ri 2>/dev/null
 ATC_DIR=~/atcoder
 ATC_LETTERS=abcdefghijklmnopqrstuvwxyz
 ATC_LAST=$HOME/.cache/atc_last   # the problem folder visited last (shared by all terminals)
-ATC_CXXFLAGS="-include $HOME/pch/all.h -Winvalid-pch -std=c++20 -O0 -g -fno-omit-frame-pointer -Wall -Wextra -Wno-sign-compare -Wno-unknown-pragmas -DLOCAL -D_GLIBCXX_DEBUG -fsanitize=address,undefined -I $HOME/ac-library -I $ATC_DIR/lib"
+ATC_CXXFLAGS="-include $HOME/pch/all.h -Winvalid-pch -std=c++20 -O0 -g -fno-omit-frame-pointer -Wall -Wextra -Wshadow -Wno-sign-compare -Wno-unknown-pragmas -DLOCAL -D_GLIBCXX_DEBUG -fsanitize=address,undefined -I $HOME/ac-library -I $ATC_DIR/lib"
 
 # ============================================================
 #  internal helpers
@@ -204,11 +204,11 @@ cr()  { g++ $ATC_CXXFLAGS main.cpp -o a.out && _atc_run ./a.out "$@"; }
 # compile & run naive.cpp: crn / crn < test/stress-1.in
 crn() { g++ $ATC_CXXFLAGS naive.cpp -o naive.out && _atc_run ./naive.out "$@"; }
 # compile with -O2 (like the judge) & run with time: crf / crf < in.txt
-crf() { g++ -std=c++20 -O2 -I $HOME/ac-library main.cpp -o fast.out && time _atc_run ./fast.out "$@"; }
+crf() { g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Wno-sign-compare -Wno-unknown-pragmas -I $HOME/ac-library -I $ATC_DIR/lib main.cpp -o fast.out && time _atc_run ./fast.out "$@"; }
 # build & run the samples in ./test (auto float tolerance, trailing spaces ignored): t
 t()  { g++ $ATC_CXXFLAGS main.cpp -o a.out && $ATC_DIR/tools/test.sh ./a.out "$@"; }
 # same with -O2 and a 2 sec time limit: tf
-tf() { g++ -std=c++20 -O2 -I $HOME/ac-library main.cpp -o fast.out && $ATC_DIR/tools/test.sh ./fast.out --tle 2 "$@"; }
+tf() { g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Wno-sign-compare -Wno-unknown-pragmas -I $HOME/ac-library -I $ATC_DIR/lib main.cpp -o fast.out && $ATC_DIR/tools/test.sh ./fast.out --tle 2 "$@"; }
 r()  { _atc_run ./a.out "$@"; }
 ri() { _atc_run ./a.out < in.txt; }
 # input = Windows clipboard (copy a sample in the browser, then): rc = run / crc = compile & run
